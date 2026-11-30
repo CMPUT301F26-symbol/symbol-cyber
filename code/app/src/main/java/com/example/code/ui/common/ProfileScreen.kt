@@ -197,5 +197,8 @@ fun ProfileScreen(
             text = "Admin mode only shows for admin profiles.",
             style = MaterialTheme.typography.bodySmall,
         )
+
+        // AI use: Claude (Anthropic) helped add the accessibility mode settings.
+        AccessibilitySettingsSection()
     }
 }

@@ -179,8 +179,12 @@ All changes were reviewed, run and tested by me before committing.
 **AI Tool Use in US-02.04.02, US-02.04.06 (95%)** ChatGPT6-Sol was used to write the overwhelming majority of the code for the above user stories as well as to help in creating the Unit and Intent Testing files cases.
 
 “Please look at my code base and implement User Story 2.04.02"prompt. ChatGPT, model GPT-6.1 Sol, OpenAI, 24 Nov. 2026, chatgpt.com. (95%)
+
 "Please implement US 02.04.06 As a campsite owner, I want to update my campsite lottery listing. Include all UI elements, logic, and test cases"prompt. ChatGPT, model GPT-6.1 Sol, OpenAI, 24 Nov. 2026, chatgpt.com. (95%)
 
+**AI Tool Use in US 02.13.01 (90%)** ChatGPT6-Sol was utilized inorder to code the following user story. It helped with developing majority of the code, developing test cases, and ensuring everything was integrated properly and bugs were handled.
+
+"Please implement US 02.13.01. Make sure to look through existing code and add all UI elements, logic, and test cases"prompt. ChatGPT, model GPT-6.1 Sol, OpenAI, 27 Nov. 2026, chatgpt.com. (90%)
 
 **AI Tool Use US 01.06.02, 02.07.02, 02.11.01, 02.07.03, 02.12.01, 01.14.01 (70%)**
 

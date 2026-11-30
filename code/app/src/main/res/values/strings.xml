@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">code</string>
+    <string name="policy_title">Policy and guidelines</string>
+    <string name="policy_guidelines">Read the campsite rules, occupancy limit, and cancellation policy before reserving.\n\nIf your plans change, cancel your reservation in the app so the campsite owner can see the updated status.\n\nKeep messages respectful and share only information needed for your reservation. Rate campsites based on your own stay.</string>
+    <string name="policy_close">Close</string>
 </resources>

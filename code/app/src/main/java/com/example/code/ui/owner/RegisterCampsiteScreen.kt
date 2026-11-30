@@ -42,8 +42,12 @@ fun RegisterCampsiteScreen(
     var location by remember { mutableStateOf(campsite?.location ?: "") }
     var description by remember { mutableStateOf(campsite?.description ?: "") }
     var maxOccupancy by remember { mutableStateOf(campsite?.maxOccupancy?.toString() ?: "") }
-    var latitude by remember { mutableStateOf(campsite?.latitude?.toString() ?: "") }
-    var longitude by remember { mutableStateOf(campsite?.longitude?.toString() ?: "") }
+    // Old campsites saved without a location have (0, 0); show those as blank
+    val savedLocation = campsite?.takeIf {
+        com.example.code.model.GeoLocation.hasSavedLocation(it.latitude, it.longitude)
+    }
+    var latitude by remember { mutableStateOf(savedLocation?.latitude?.toString() ?: "") }
+    var longitude by remember { mutableStateOf(savedLocation?.longitude?.toString() ?: "") }
     var tags by remember { mutableStateOf(campsite?.tags?.joinToString(", ") ?: "") }
     var imageUrl by remember { mutableStateOf(campsite?.imageUrl ?: "") }
 

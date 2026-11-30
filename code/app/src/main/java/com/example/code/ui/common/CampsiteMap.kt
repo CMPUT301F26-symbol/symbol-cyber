@@ -26,6 +26,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +48,7 @@ import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import java.io.File
@@ -55,7 +59,8 @@ private const val PIN_ZOOM = 15.0
 private fun configureOsmdroid(context: Context) {
     val config = Configuration.getInstance()
     config.load(context, context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
-    config.userAgentValue = context.packageName
+    // OpenStreetMap asks apps to name themselves clearly in the User-Agent
+    config.userAgentValue = "CampDraw/1.0 (CMPUT 301 team Symbol; ${context.packageName})"
     val base = File(context.cacheDir, "osmdroid")
     config.osmdroidBasePath = base
     config.osmdroidTileCache = File(base, "tiles")
@@ -77,6 +82,10 @@ private fun OsmMap(
         configureOsmdroid(context.applicationContext)
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
+            // Required attribution for OpenStreetMap tiles
+            overlays.add(CopyrightOverlay(context).apply {
+                setCopyrightNotice(tileProvider.tileSource.copyrightNotice)
+            })
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.SHOW_AND_FADEOUT)
             controller.setZoom(PIN_ZOOM)
@@ -96,7 +105,8 @@ private fun OsmMap(
     // Last point the camera moved to (plain holder, so redraws do not trigger recomposition)
     val shownPoint = remember { doubleArrayOf(latitude, longitude) }
 
-    DisposableEffect(mapView) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(mapView, lifecycle) {
         mapView.overlays.add(marker)
         if (onTap != null) {
             mapView.overlays.add(0, MapEventsOverlay(object : MapEventsReceiver {
@@ -108,8 +118,18 @@ private fun OsmMap(
                 override fun longPressHelper(p: GeoPoint): Boolean = false
             }))
         }
-        mapView.onResume()
+        // Pause and resume the map with the app, not only with this screen
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onResume()
         onDispose {
+            lifecycle.removeObserver(observer)
             mapView.onPause()
             mapView.onDetach()
         }
@@ -152,7 +172,7 @@ fun openInMapsApp(context: Context, latitude: Double, longitude: Double, label: 
 
 /**
  * Shows the campsite's location on a map for entrants, with a button to open it in a maps app.
- * Nothing is shown when the stored coordinates are not a real place.
+ * Nothing is shown when the campsite has no saved location (including old (0, 0) records).
  */
 @Composable
 fun CampsiteLocationMap(
@@ -161,7 +181,7 @@ fun CampsiteLocationMap(
     longitude: Double,
     modifier: Modifier = Modifier,
 ) {
-    if (!GeoLocation.isValid(latitude, longitude)) return
+    if (!GeoLocation.hasSavedLocation(latitude, longitude)) return
     val context = LocalContext.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OsmMap(
@@ -198,7 +218,7 @@ fun LocationPickerDialog(
     onPick: (Double, Double) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val start = if (latitude != null && longitude != null && GeoLocation.isValid(latitude, longitude)) {
+    val start = if (latitude != null && longitude != null && GeoLocation.hasSavedLocation(latitude, longitude)) {
         latitude to longitude
     } else {
         GeoLocation.DEFAULT_LATITUDE to GeoLocation.DEFAULT_LONGITUDE

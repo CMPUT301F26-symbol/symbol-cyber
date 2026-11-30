@@ -55,4 +55,18 @@ class GeoLocationTest {
             GeoLocation.webUrl(51.4254, -116.1773),
         )
     }
+
+    @Test
+    fun zeroZeroMeansNoSavedLocation() {
+        assertFalse(GeoLocation.hasSavedLocation(0.0, 0.0))
+        assertTrue(GeoLocation.hasSavedLocation(51.4254, -116.1773))
+        assertTrue(GeoLocation.hasSavedLocation(0.0, 10.0))
+        assertFalse(GeoLocation.hasSavedLocation(95.0, 0.0))
+    }
+
+    @Test
+    fun describeShowsCoordinatesOrNotProvided() {
+        assertEquals("51.4254, -116.1773", GeoLocation.describe(51.4254, -116.1773))
+        assertEquals("Not provided", GeoLocation.describe(0.0, 0.0))
+    }
 }

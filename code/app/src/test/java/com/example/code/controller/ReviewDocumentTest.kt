@@ -2,9 +2,12 @@
 // AI use: Claude (Anthropic) helped me understand this and assisted in a bit of writing.
 package com.example.code.controller
 
+import com.example.code.data.campsiteReviewFromDocument
 import com.example.code.model.Review
+import com.google.firebase.Timestamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReviewDocumentTest {
@@ -43,5 +46,38 @@ class ReviewDocumentTest {
 
         // verify missing text is read as empty instead of crashing
         assertEquals("", reviewFromDocument("review-1", data)?.text)
+    }
+
+    @Test
+    fun publishedReservationReviewAppearsInAdminWithItsOriginalTextAndAuthor() {
+        val review = requireNotNull(campsiteReviewFromDocument(
+            "reservation-1",
+            mapOf("body" to "Quiet campsite.", "authorName" to "Avery", "createdAt" to Timestamp(1L, 0)),
+        ))
+
+        assertEquals(
+            Review(
+                id = "reservation-1",
+                campsiteId = "site-lake-louise",
+                text = "Quiet campsite.",
+                authorName = "Avery",
+                isReservationReview = true,
+            ),
+            review.toModerationReview("site-lake-louise"),
+        )
+        assertEquals(1_000L, review.createdAt)
+    }
+
+    @Test
+    fun moderatedReservationRemainsRecordedAndHasNoAdminRow() {
+        val review = requireNotNull(campsiteReviewFromDocument(
+            "reservation-1",
+            mapOf("moderatedAt" to Timestamp(2L, 0)),
+        ))
+
+        assertEquals("reservation-1", review.reservationId)
+        assertTrue(review.isModerated)
+        assertEquals("", review.body)
+        assertNull(review.toModerationReview("site-lake-louise"))
     }
 }

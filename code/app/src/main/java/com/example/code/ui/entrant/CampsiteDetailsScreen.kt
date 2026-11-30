@@ -91,7 +91,14 @@ fun CampsiteDetailsScreen(
         DetailField("Maximum occupancy", campsite.maxOccupancy.toString())
         DetailField("Price", campsitePriceText(campsite.price, campsite.currency))
         DetailField("Rating", campsiteRatingText(campsite.rating))
-        DetailField("Map location", "${campsite.latitude}, ${campsite.longitude}")
+        DetailField("Map location", com.example.code.model.GeoLocation.describe(campsite.latitude, campsite.longitude))
+        // AI use: Claude (Anthropic) helped add the map of the owner's geolocation.
+        com.example.code.ui.common.CampsiteLocationMap(
+            name = campsite.name,
+            latitude = campsite.latitude,
+            longitude = campsite.longitude,
+            modifier = Modifier.fillMaxWidth(),
+        )
         DetailField("Tags", campsite.tags.joinToString(", ").ifBlank { "No tags" })
         DetailField("Rules", campsite.rules.ifBlank { "No rules provided" })
         DetailField("Cancellation policy", campsite.cancellationPolicy.ifBlank { "No cancellation policy provided" })

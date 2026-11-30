@@ -1,8 +1,11 @@
 /* Maps notification and reservation-message documents into the admin log without changing delivery. */
 package com.example.code.admin
 
+import com.example.code.data.FirestoreMessageRepository
 import com.example.code.data.FirestoreNotificationRepository
 import com.example.code.data.awaitResult
+import com.example.code.data.messageFromMap
+import com.example.code.model.Message
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 
@@ -27,22 +30,20 @@ class FirestoreAdminLogs(private val db: FirebaseFirestore = FirebaseFirestore.g
             }
     /** Reads owner messages stored by the reservation messaging feature (US 02.12.01). */
     suspend fun reservationMessages(): List<AdminLogEntry> =
-        db.collection("reservationMessages").get(Source.SERVER)
-            .awaitResult().documents.map { document ->
-                AdminLogEntry(
-                    id = document.id,
-                    title = document.getString("campsiteName").orEmpty().ifBlank { "Reservation message" },
-                    body = document.getString("message").orEmpty(),
-                    sender = document.getString("ownerId").orEmpty(),
-                    recipient = document.getString("entrantId").orEmpty(),
-                    context = document.getString("reservationId").orEmpty()
-                        .takeIf { it.isNotBlank() }?.let { "Reservation: ${it}" }.orEmpty(),
-                    sentAt = when (val createdAt = document.get("createdAt")) {
-                        is com.google.firebase.Timestamp -> createdAt.toDate().time
-                        is Number -> createdAt.toLong().takeIf { it > 0 }
-                        else -> null
-                    },
-                )
+        db.collection(FirestoreMessageRepository.MESSAGES)
+            .whereEqualTo("fromOwner", true)
+            .get(Source.SERVER).awaitResult().documents.mapNotNull { document ->
+                document.data?.let { messageFromMap(document.id, it).toAdminLogEntry() }
             }
-
 }
+
+/** Maps an owner message into the audit row shown in the Reservation messages tab. */
+internal fun Message.toAdminLogEntry(): AdminLogEntry = AdminLogEntry(
+    id = id,
+    title = campsiteName.ifBlank { "Reservation message" },
+    body = text,
+    sender = senderId,
+    recipient = recipientId,
+    context = reservationId.takeIf { it.isNotBlank() }?.let { "Reservation: $it" }.orEmpty(),
+    sentAt = sentAt.takeIf { it > 0 },
+)

@@ -1,4 +1,4 @@
-// Admin screen that lists the reviews of one campsite and lets the admin remove one that breaks the app policy. Known issue is that entrants can't post reviews in the app yet, so reviews are added in the Firebase console for now.
+// Admin screen that lists a campsite's reviews and lets an admin remove one that breaks app policy.
 // AI use: Claude (Anthropic) helped me understand this and assisted in a bit of writing.
 package com.example.code.ui.admin
 
@@ -34,7 +34,7 @@ import com.example.code.model.reviewsForCampsite
  * The admin is asked to confirm before a review is removed.
  *
  * @param campsite the campsite whose reviews are shown, or null if it no longer exists.
- * @param reviews every review in the app, only the ones for this campsite are shown.
+ * @param reviews reviews available to the admin, filtered to this campsite.
  * @param isLoading true while reviews are still loading from Firestore.
  * @param errorMessage the loading error, or null if loading worked.
  * @param onRetry called when the admin taps Retry after an error.
@@ -102,7 +102,7 @@ fun AdminCampsiteReviewsScreen(
             else -> LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(items = campsiteReviews, key = { it.id }) { review ->
+                items(items = campsiteReviews, key = { "${it.isReservationReview}:${it.id}" }) { review ->
                     AdminReviewCard(
                         review = review,
                         onRemove = { reviewToRemove = review },
@@ -166,7 +166,8 @@ private fun AdminReviewCard(review: Review, onRemove: () -> Unit) {
         ) {
             Text(review.text)
 
-            Text("Reviewed by ${review.entrantId}")
+            val author = review.authorName.ifBlank { review.entrantId }.ifBlank { "Entrant" }
+            Text("Reviewed by $author")
 
             Button(
                 onClick = onRemove,

@@ -22,8 +22,8 @@ import org.junit.Test
 class DeanStoryScreensTest {
     @get:Rule val compose = createComposeRule()
 
-    private class Reviews : CampsiteReviewStore {
-        private val reviews = MutableStateFlow<List<CampsiteReview>>(emptyList())
+    private class Reviews(initialReviews: List<CampsiteReview> = emptyList()) : CampsiteReviewStore {
+        private val reviews = MutableStateFlow(initialReviews)
         var submitted: Pair<String, String>? = null
 
         override fun observe(campsiteId: String) = reviews
@@ -59,6 +59,19 @@ class DeanStoryScreensTest {
         compose.onNodeWithText("No reviews yet.").assertIsDisplayed()
         compose.onNodeWithText("Post review").assertDoesNotExist()
         compose.runOnIdle { assertEquals(null, store.submitted) }
+    }
+
+    @Test
+    fun moderatedReviewIsHiddenAndDoesNotReopenTheStayForPosting() {
+        val store = Reviews(listOf(CampsiteReview("stay-1", "", "", 0L, isModerated = true)))
+        val stay = Reservation(id = "stay-1", campsiteId = "pine-lake", entrantId = "entrant-1", endDate = 1L)
+
+        compose.setContent {
+            MaterialTheme { CampsiteReviews("pine-lake", "entrant-1", listOf(stay), store) }
+        }
+
+        compose.onNodeWithText("No reviews yet.").assertIsDisplayed()
+        compose.onNodeWithText("Post review").assertDoesNotExist()
     }
 
     @Test

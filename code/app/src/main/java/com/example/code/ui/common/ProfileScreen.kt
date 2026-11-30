@@ -67,6 +67,7 @@ fun ProfileScreen(
     onSwitchMode: (AppMode) -> Unit,
     modifier: Modifier = Modifier,
     onNotificationPreferenceChange: ((Boolean) -> Unit)? = null,
+    onDeleteProfile: (() -> Unit)? = null,
 ) {
     var showPolicy by rememberSaveable { mutableStateOf(false) }
     val policyTitle = stringResource(R.string.policy_title)
@@ -85,6 +86,24 @@ fun ProfileScreen(
                 TextButton(onClick = { showPolicy = false }) {
                     Text(stringResource(R.string.policy_close))
                 }
+            },
+        )
+    }
+
+    var confirmDeletion by remember(user.deviceId) { mutableStateOf(false) }
+    if (confirmDeletion && onDeleteProfile != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDeletion = false },
+            title = { Text("Delete your profile?") },
+            text = { Text("This permanently removes your profile and your waitlist entries.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    confirmDeletion = false
+                    onDeleteProfile()
+                }, enabled = !isSaving) { Text("Delete profile") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmDeletion = false }) { Text("Keep profile") }
             },
         )
     }
@@ -232,5 +251,11 @@ fun ProfileScreen(
 
         // AI use: Claude (Anthropic) helped add the accessibility mode settings.
         AccessibilitySettingsSection()
+
+        if (onDeleteProfile != null) {
+            androidx.compose.material3.TextButton(onClick = { confirmDeletion = true }, enabled = !isSaving) {
+                Text("Delete profile", color = MaterialTheme.colorScheme.error)
+            }
+        }
     }
 }

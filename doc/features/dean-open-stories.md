@@ -4,26 +4,27 @@ The changes cover the November 24 assignment scope. Admin actions verify the ref
 
 | Story | App behavior | Acceptance boundary |
 | --- | --- | --- |
-| [#142](https://github.com/CMPUT301F26-symbol/symbol-cyber/issues/142) · US 01.13.02 | Entrant campsite details show reviews. An entrant can submit one text review per completed stay. A transaction verifies the saved stay and prevents duplicates. | Verify the identity binding and review write rule on a test Firebase project. |
+| [#142](https://github.com/CMPUT301F26-symbol/symbol-cyber/issues/142) · US 01.13.02 | Entrants can submit one text review per completed stay. Campsite details and Admin → Campsites → Reviews read the same saved submissions. Removing a review clears its content and preserves a marker for the stay. | Verify the identity binding, review-write rule, and admin moderation rule on a test Firebase project. |
 | [#82](https://github.com/CMPUT301F26-symbol/symbol-cyber/issues/82) · US 03.02.01 | Confirmed removal replaces the selected profile with an inactive record containing the document identifier and removal time. It is excluded from the profiles list. The former device cannot recreate that profile through normal sign-in. | The inactive marker must be protected from client updates. Removal does not revoke the underlying Firebase Auth session or erase historical records. |
 | [#83](https://github.com/CMPUT301F26-symbol/symbol-cyber/issues/83) · US 03.03.01 | Admin → Images confirms removal of a campsite image link. A transaction refuses to clear a different image uploaded after selection. | The app stores image URLs. Removing a reference does not delete media on the external host or retroactively clear other references to that URL. |
 | [#87](https://github.com/CMPUT301F26-symbol/symbol-cyber/issues/87) · US 03.07.01 | Admin → Profiles can revoke campsite-owner access. The live profile subscription removes Owner mode on the affected device after Firestore confirms the change. Other roles and historical records are retained. | The server must reject owner-only writes from profiles without the role. Test with an owner session that was already open. |
 | [#88](https://github.com/CMPUT301F26-symbol/symbol-cyber/issues/88) · US 03.08.01 | Admin → Logs → Notifications reads persisted notification records, with sender, recipient, content, time and lottery context. Includes empty, denied and retry states. | Server-side list access must be restricted to administrators. The log reflects recorded deliveries and does not fabricate records for opt-outs. |
-| [#90](https://github.com/CMPUT301F26-symbol/symbol-cyber/issues/90) · US 03.12.01 | Admin → Logs → Reservation messages reads persisted reservation messages with owner, entrant and reservation identifiers. | The message producer is [#80](https://github.com/CMPUT301F26-symbol/symbol-cyber/issues/80). Live messages require its writer to use the contract below or an agreed adaptation. |
+| [#90](https://github.com/CMPUT301F26-symbol/symbol-cyber/issues/90) · US 03.12.01 | Admin → Logs → Reservation messages reads owner-to-entrant records with owner, entrant and reservation identifiers. | Verify that the deployed Firestore rules permit the global query for administrators and keep participant reads scoped to their own reservations. |
 
-## Reservation message contract for issue #80
+## Reservation message log
 
-The message's authoritative document is `reservationMessages/{messageId}`. The admin log does not write messages.
+The admin log reads the `messages/{messageId}` documents written by [#80](https://github.com/CMPUT301F26-symbol/symbol-cyber/issues/80), filtered by `fromOwner == true`. The message sender and the admin log use the same stored records.
 
 | Field | Meaning |
 | --- | --- |
 | `reservationId` | ID from `reservations/{reservationId}` |
-| `ownerId`, `entrantId` | Verified participant device IDs from that reservation |
+| `senderId`, `recipientId` | Owner and entrant device IDs for owner-sent records |
 | `campsiteName` | Display snapshot from the reservation |
-| `message` | Message body |
-| `createdAt` | Server timestamp. The log also accepts epoch milliseconds. |
+| `fromOwner` | Boolean identifying owner-to-entrant messages |
+| `text` | Message body |
+| `sentAt` | Time sent, in epoch milliseconds |
 
-Derive and validate both participants from the saved reservation. Delivery and logging should use the same document so a successful send always has an audit record. Existing notification messages to a lottery waitlist are a separate feature and do not appear in this log.
+To verify with a test project, send a message from an owner to an entrant and send a reply. In Admin → Logs → Reservation messages, confirm the owner message appears with both participant IDs and the reservation ID. In a project with zero owner messages, confirm the empty state.
 
 ## Backend integration
 

@@ -158,6 +158,18 @@ fun AppNavHost(
     var profileObserved by remember(rawDeviceId) { mutableStateOf(false) }
     var profileWatchError by remember(rawDeviceId) { mutableStateOf(false) }
 
+    var selfDeleted by androidx.compose.runtime.saveable.rememberSaveable(rawDeviceId) {
+        mutableStateOf(false)
+    }
+
+    if (selfDeleted) {
+        Column {
+            Text("Your profile was deleted.")
+            TextButton(onClick = { selfDeleted = false }) { Text("Set up a new profile") }
+        }
+        return
+    }
+
     var profileRetry by remember(rawDeviceId) { mutableIntStateOf(0) }
     LaunchedEffect(rawDeviceId, profileRetry) {
         if (!profileObserved) userController.loadOrCreateUser(rawDeviceId)
@@ -232,6 +244,17 @@ fun AppNavHost(
                     )
                 }
             },
+            onDeleteProfile = if (profileObserved && mode == AppMode.ENTRANT) {
+                {
+                    coroutineScope.launch {
+                        if (userController.deleteCurrentEntrantProfile()) {
+                            serverUser = null
+                            profileObserved = false
+                            selfDeleted = true
+                        }
+                    }
+                }
+            } else null,
             onNotificationPreferenceChange = { enabled ->
                 coroutineScope.launch {
                     userController.updateNotificationPreference(enabled)
@@ -262,6 +285,7 @@ private fun ModeShell(
     userError: String?,
     onSaveProfile: (String, String, String) -> Unit,
     onNotificationPreferenceChange: (Boolean) -> Unit,
+    onDeleteProfile: (() -> Unit)?,
     campsiteController: CampsiteController,
     waitingListController: WaitingListController,
     reservationController: ReservationController,
@@ -336,6 +360,7 @@ private fun ModeShell(
                             userError = userError,
                             onSaveProfile = onSaveProfile,
                             onNotificationPreferenceChange = onNotificationPreferenceChange,
+                            onDeleteProfile = onDeleteProfile,
                             navController = navController,
                             campsiteController = campsiteController,
                             lotteries = lotteries,
@@ -593,7 +618,7 @@ private fun ModeShell(
                         ),
                 ) { reviewsEntry ->
                     // Only listens for reviews while this screen is open
-                    val reviewController: ReviewController = viewModel()
+                    val reviewController: ReviewController = viewModel(viewModelStoreOwner = reviewsEntry)
                     val reviews by reviewController.reviews.collectAsState()
                     val reviewsLoading by reviewController.isLoading.collectAsState()
                     val reviewsError by reviewController.errorMessage.collectAsState()
@@ -679,6 +704,7 @@ private fun DestinationContent(
     userError: String?,
     onSaveProfile: (String, String, String) -> Unit,
     onNotificationPreferenceChange: (Boolean) -> Unit,
+    onDeleteProfile: (() -> Unit)?,
     navController: NavHostController,
     campsiteController: CampsiteController,
     lotteries: List<Lottery>,
@@ -905,6 +931,7 @@ private fun DestinationContent(
                 errorMessage = userError,
                 onSaveProfile = onSaveProfile,
                 onNotificationPreferenceChange = onNotificationPreferenceChange,
+                onDeleteProfile = onDeleteProfile,
                 onSwitchMode = onSwitchMode,
             )
     }

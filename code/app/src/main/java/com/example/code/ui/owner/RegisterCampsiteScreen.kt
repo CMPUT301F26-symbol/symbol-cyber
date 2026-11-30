@@ -42,8 +42,12 @@ fun RegisterCampsiteScreen(
     var location by remember { mutableStateOf(campsite?.location ?: "") }
     var description by remember { mutableStateOf(campsite?.description ?: "") }
     var maxOccupancy by remember { mutableStateOf(campsite?.maxOccupancy?.toString() ?: "") }
-    var latitude by remember { mutableStateOf(campsite?.latitude?.toString() ?: "") }
-    var longitude by remember { mutableStateOf(campsite?.longitude?.toString() ?: "") }
+    // Old campsites saved without a location have (0, 0); show those as blank
+    val savedLocation = campsite?.takeIf {
+        com.example.code.model.GeoLocation.hasSavedLocation(it.latitude, it.longitude)
+    }
+    var latitude by remember { mutableStateOf(savedLocation?.latitude?.toString() ?: "") }
+    var longitude by remember { mutableStateOf(savedLocation?.longitude?.toString() ?: "") }
     var tags by remember { mutableStateOf(campsite?.tags?.joinToString(", ") ?: "") }
     var imageUrl by remember { mutableStateOf(campsite?.imageUrl ?: "") }
 
@@ -105,6 +109,29 @@ fun RegisterCampsiteScreen(
             label = { Text("Longitude") },
             modifier = Modifier.fillMaxWidth().testTag("longitudeInput"), // for testing
         )
+
+        // AI use: Claude (Anthropic) helped add picking the location on a map.
+        var showLocationPicker by remember { mutableStateOf(false) }
+        Button(
+            onClick = { showLocationPicker = true },
+            enabled = !isSaving,
+            modifier = Modifier.fillMaxWidth().testTag("pickOnMapButton"), // for testing
+        ) {
+            Text("Pick location on map")
+        }
+        if (showLocationPicker) {
+            val current = com.example.code.model.GeoLocation.parse(latitude, longitude)
+            com.example.code.ui.common.LocationPickerDialog(
+                latitude = current?.first,
+                longitude = current?.second,
+                onPick = { lat, lng ->
+                    latitude = com.example.code.model.GeoLocation.format(lat)
+                    longitude = com.example.code.model.GeoLocation.format(lng)
+                    showLocationPicker = false
+                },
+                onDismiss = { showLocationPicker = false },
+            )
+        }
 
         OutlinedTextField(
             value = tags,

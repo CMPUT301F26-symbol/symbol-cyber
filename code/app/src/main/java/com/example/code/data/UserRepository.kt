@@ -39,6 +39,11 @@ interface UserRepository {
      * Stores the current editable information for [user].
      */
     suspend fun updateUser(user: User)
+
+    /** Removes the current entrant profile and its waitlist entries. */
+    suspend fun deleteEntrantProfile(deviceId: String) {
+        error("Profile deletion is unavailable.")
+    }
 }
 
 /**
@@ -149,6 +154,44 @@ class FirestoreUserRepository(
             val existing = transaction.get(ref)
             check(existing.exists() && isActive(existing)) { "This profile is unavailable." }
             transaction.update(ref, updates)
+        }.awaitResult()
+    }
+
+    override suspend fun deleteEntrantProfile(deviceId: String) {
+        require(deviceId.isNotBlank())
+        val profile = db.collection(USERS).document(deviceId)
+        val entries = db.collectionGroup(FirestoreLotteryRepository.WAITING_LIST)
+            .get(Source.SERVER).awaitResult().documents
+            .map { it.reference }
+            .filter { it.id == deviceId && it.parent.parent?.parent?.path == FirestoreLotteryRepository.LOTTERIES }
+        val reservations = db.collection(FirestoreReservationRepository.RESERVATIONS)
+            .whereEqualTo("entrantId", deviceId)
+            .get(Source.SERVER).awaitResult().documents
+        db.runTransaction { transaction ->
+            val current = transaction.get(profile)
+            check(current.exists() && isActive(current)) { "This profile is unavailable." }
+            check(toUser(current, deviceId).roles == setOf(UserRole.ENTRANT)) {
+                "Only entrant-only profiles can be deleted here."
+            }
+            val now = System.currentTimeMillis()
+            check(reservations.none {
+                val reservation = transaction.get(it.reference)
+                reservation.getString("status") == com.example.code.model.Reservation.STATUS_ACTIVE &&
+                    (reservation.getLong("endDate") ?: 0L) >= now
+            }) { "Cancel any active reservations before deleting your profile." }
+
+            val affected = entries.mapNotNull { entry ->
+                val lottery = requireNotNull(entry.parent.parent)
+                if (transaction.get(entry).exists()) entry to transaction.get(lottery) else null
+            }
+            affected.forEach { (entry, lottery) ->
+                transaction.delete(entry)
+                if (lottery.exists()) {
+                    val count = lottery.getLong("waitingListCount") ?: 0L
+                    transaction.update(lottery.reference, "waitingListCount", (count - 1).coerceAtLeast(0L))
+                }
+            }
+            transaction.delete(profile)
         }.awaitResult()
     }
 

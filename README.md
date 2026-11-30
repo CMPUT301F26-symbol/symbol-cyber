@@ -201,7 +201,30 @@ Claude (Anthropic) was used to write and verify the colour-blind modes (red-gree
 * "Give me the code for the Accessibility mode: colour blind mode, and adjustable font, button, and UI component size." prompt. Claude
 * "Check whether the implemented Accessibility mode works properly and ensure nothing will break even when someone else pushes changes." prompt. Claude
 
-  
+**AI Tool Use in US 01.04.01, 01.04.02, 01.04.03, 01.07.01, 02.10.02 (90%)** 
+
+Claude (Anthropic) was used to write the majority of the code for these user stories (available dates, campsite chooser, decline, cancel, sent notifications), their unit and intent tests, and the fix for US 01.04.01 so whole calendar days are counted and the last day is not dropped. I reviewed, tested, and committed all code myself.
+
+"Give me the code for my assigned issues, one folder per issue, so each can be its own branch." prompt. Claude, Anthropic, 24 Nov. 2026, claude.ai. (70%)
+
+"Fix US 01.04.01 so whole calendar days are counted and the last day is not dropped." prompt. Claude, Anthropic, 26 Nov. 2026, claude.ai. (20%)
+
+**AI Tool Use in Geolocation (95%)** 
+
+Claude (Anthropic) was used to write the OpenStreetMap campsite map, the owner's location picker, the coordinate helpers and their tests. It was also used to fix the issues found in a code review (map attribution, User-Agent, old campsites saved with (0, 0), pausing the map with the app). 
+
+"Give me the code only for geolocation." prompt. Claude, Anthropic, 30 Nov. 2026, claude.ai. (80%)
+
+"Fix the issues in this audit of my geolocation code." prompt. Claude, Anthropic, 30 Nov. 2026, claude.ai. (15%)
+
+**AI Tool Use in Part 4 documentation UML, mockups and storyboards (85%)**
+
+Claude (Anthropic) was used for UML wiki pages, generate the overall UML class diagram in draw.io, and draw the mockups and storyboards for US 01.08.02, 01.13.02, 01.14.01, 02.04.08, 03.09.01 and 03.10.01 to match the current app. I checked the content and uploaded it to the repository and wiki myself.
+
+"I want an overall UML of the app in draw.io, with all the code files, similar to our last diagram." prompt. Claude, Anthropic, 29 Nov. 2026, claude.ai. (50%)
+
+"For the missing stories, give me all the mockups and storyboards I need to change. Keep the basic design, but make the mockups match the app." prompt. Claude, Anthropic, 29 Nov. 2026, claude.ai. (35%)
+
 ---
 
 *Project documentation is maintained collaboratively by the CMPUT 301 team.*

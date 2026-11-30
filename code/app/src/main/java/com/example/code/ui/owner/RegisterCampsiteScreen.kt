@@ -106,6 +106,29 @@ fun RegisterCampsiteScreen(
             modifier = Modifier.fillMaxWidth().testTag("longitudeInput"), // for testing
         )
 
+        // AI use: Claude (Anthropic) helped add picking the location on a map.
+        var showLocationPicker by remember { mutableStateOf(false) }
+        Button(
+            onClick = { showLocationPicker = true },
+            enabled = !isSaving,
+            modifier = Modifier.fillMaxWidth().testTag("pickOnMapButton"), // for testing
+        ) {
+            Text("Pick location on map")
+        }
+        if (showLocationPicker) {
+            val current = com.example.code.model.GeoLocation.parse(latitude, longitude)
+            com.example.code.ui.common.LocationPickerDialog(
+                latitude = current?.first,
+                longitude = current?.second,
+                onPick = { lat, lng ->
+                    latitude = com.example.code.model.GeoLocation.format(lat)
+                    longitude = com.example.code.model.GeoLocation.format(lng)
+                    showLocationPicker = false
+                },
+                onDismiss = { showLocationPicker = false },
+            )
+        }
+
         OutlinedTextField(
             value = tags,
             onValueChange = { tags = it },

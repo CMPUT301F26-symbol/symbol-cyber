@@ -72,4 +72,8 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.4.0"))
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-auth")
+
+    // OpenStreetMap view for campsite locations (no API key needed).
+    // AI use: Claude (Anthropic) suggested osmdroid for the map.
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

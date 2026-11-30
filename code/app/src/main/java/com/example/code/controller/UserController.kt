@@ -149,6 +149,26 @@ class UserController(
         }
     }
 
+    /** Uses the loaded identity rather than accepting a deletion target from the UI. */
+    suspend fun deleteCurrentEntrantProfile(): Boolean {
+        if (_isLoading.value) return false
+        val user = _currentUser.value ?: return false
+        _isLoading.value = true
+        _errorMessage.value = null
+        return try {
+            repository.deleteEntrantProfile(user.deviceId)
+            _currentUser.value = null
+            true
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            _errorMessage.value = exception.message ?: "Could not delete your profile."
+            false
+        } finally {
+            _isLoading.value = false
+        }
+    }
+
     private fun isValidEmail(email: String): Boolean {
         val trimmedEmail = email.trim()
 

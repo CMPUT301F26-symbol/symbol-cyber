@@ -82,10 +82,8 @@ match /notifications/{notificationId} {
   // Preserve the existing authorized notification writes.
 }
 
-match /reservationMessages/{messageId} {
-  allow get, list: if storyAdmin() || (
-      storyDeviceId() != "" && resource.data.entrantId == storyDeviceId()
-  );
-  // Issue #80 adds the write condition using the corresponding reservation,
-  // its verified owner and entrant, and the live storyOwner(ownerId) check.
+match /messages/{messageId} {
+  allow get, list: if storyAdmin();
+  // Preserve reservation-scoped participant reads and message creation.
+  // Validate sender, recipient and fromOwner against the saved reservation.
 }

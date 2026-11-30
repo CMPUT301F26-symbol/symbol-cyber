@@ -32,7 +32,7 @@ import com.example.code.admin.FirestoreAdminLogs
 import java.text.DateFormat
 import java.util.Date
 
-/** Connects the Admin Logs tab to its protected notification source. */
+/** Connects the Admin Logs tab to its protected Firestore sources. */
 @Composable
 fun AdminLogsRoute() {
     val repository = remember { FirestoreAdminLogs() }

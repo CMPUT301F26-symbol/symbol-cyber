@@ -79,4 +79,18 @@ class GeolocationIntentTest {
         composeRule.onNodeWithText("Pick campsite location").assertDoesNotExist()
         composeRule.onNodeWithTag("latitudeInput").assertTextContains("51.4254")
     }
+
+    @Test
+    fun oldCampsiteWithoutLocationShowsNoMap() {
+        composeRule.setContent { CampsiteDetailsScreen(campsite(0.0, 0.0), onBack = {}) }
+        composeRule.onNodeWithTag("campsiteMap").assertDoesNotExist()
+        composeRule.onNodeWithText("Not provided").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun editingOldCampsiteWithoutLocationStartsBlankAtDefault() {
+        composeRule.setContent { RegisterCampsiteScreen(campsite = campsite(0.0, 0.0), onRegister = { _, _ -> }, onBack = {}) }
+        composeRule.onNodeWithTag("pickOnMapButton").performScrollTo().performClick()
+        composeRule.onNodeWithTag("pickedCoordinates").assertTextContains("53.5461, -113.4938")
+    }
 }

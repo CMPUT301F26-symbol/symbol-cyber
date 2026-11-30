@@ -20,6 +20,17 @@ object GeoLocation {
         latitude.isFinite() && longitude.isFinite() &&
                 latitude in -90.0..90.0 && longitude in -180.0..180.0
 
+    /**
+     * True when a campsite has a saved location. Older campsites have (0, 0)
+     * because that is the model's default for missing coordinates.
+     */
+    fun hasSavedLocation(latitude: Double, longitude: Double): Boolean =
+        isValid(latitude, longitude) && !(latitude == 0.0 && longitude == 0.0)
+
+    /** Text for the details screen: the coordinates, or "Not provided" when there are none. */
+    fun describe(latitude: Double, longitude: Double): String =
+        if (hasSavedLocation(latitude, longitude)) "$latitude, $longitude" else "Not provided"
+
     /** Reads the form's text boxes, or null if they do not hold a real place. */
     fun parse(latitude: String, longitude: String): Pair<Double, Double>? {
         val lat = latitude.trim().toDoubleOrNull() ?: return null

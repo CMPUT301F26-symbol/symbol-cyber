@@ -2,6 +2,7 @@
  * MainActivity.kt
  * Single activity of the app. Hosts the Compose UI and the navigation shell.
  * Device identity is shared by owner and lottery flows inside the navigation shell.
+ * Accessibility mode settings are loaded here and applied to the whole app.
  */
 package com.example.code
 
@@ -10,7 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.example.code.navigation.AppNavHost
-import com.example.code.ui.theme.CodeTheme
+import com.example.code.ui.theme.AccessibleApp
 import com.google.firebase.auth.FirebaseAuth
 import android.util.Log
 
@@ -35,7 +36,8 @@ class MainActivity : ComponentActivity() {
     }
     private fun startApp() {
         setContent {
-            CodeTheme {
+            // AI use: Claude (Anthropic) helped add the accessibility mode wrapper.
+            AccessibleApp {
                 AppNavHost()
             }
         }

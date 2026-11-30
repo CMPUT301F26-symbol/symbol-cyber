@@ -9,6 +9,7 @@ data class CampsiteReview(
     val authorName: String,
     val body: String,
     val createdAt: Long,
+    val isModerated: Boolean = false,
 )
 
 const val MAX_REVIEW_LENGTH = 1000

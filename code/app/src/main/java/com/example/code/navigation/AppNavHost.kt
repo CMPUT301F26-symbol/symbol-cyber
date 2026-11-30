@@ -593,7 +593,7 @@ private fun ModeShell(
                         ),
                 ) { reviewsEntry ->
                     // Only listens for reviews while this screen is open
-                    val reviewController: ReviewController = viewModel()
+                    val reviewController: ReviewController = viewModel(viewModelStoreOwner = reviewsEntry)
                     val reviews by reviewController.reviews.collectAsState()
                     val reviewsLoading by reviewController.isLoading.collectAsState()
                     val reviewsError by reviewController.errorMessage.collectAsState()

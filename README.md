@@ -181,6 +181,23 @@ All changes were reviewed, run and tested by me before committing.
 “Please look at my code base and implement User Story 2.04.02"prompt. ChatGPT, model GPT-6.1 Sol, OpenAI, 24 Nov. 2026, chatgpt.com. (95%)
 "Please implement US 02.04.06 As a campsite owner, I want to update my campsite lottery listing. Include all UI elements, logic, and test cases"prompt. ChatGPT, model GPT-6.1 Sol, OpenAI, 24 Nov. 2026, chatgpt.com. (95%)
 
+
+**AI Tool Use US 01.06.02, 02.07.02, 02.11.01, 02.07.03, 02.12.01, 01.14.01 (70%)**
+
+Claude (Anthropic) was used to generate the implementation code for these user stories, their unit and intent tests, and the Git workflow steps for pushing and merging each issue on its own branch. I reviewed, tested, and committed all code myself.
+
+* "Summarize the following issues and tell me in brief what should be done." prompt. Claude
+* "List the errors in my code and help me fix them." prompt. Claude
+* "Check whether my final implementation meets all the project requirements." prompt. Claude, 
+
+**AI Tool Use  Accessibility Mode (80%)**
+
+Claude (Anthropic) was used to write and verify the colour-blind modes (red-green, blue-yellow, monochrome), adjustable text, button, and screen element sizing, persistent local storage of settings, and the corresponding unit and intent tests. I reviewed, tested, and committed all code myself.
+
+* "Give me the code for the Accessibility mode: colour blind mode, and adjustable font, button, and UI component size." prompt. Claude
+* "Check whether the implemented Accessibility mode works properly and ensure nothing will break even when someone else pushes changes." prompt. Claude
+
+  
 ---
 
 *Project documentation is maintained collaboratively by the CMPUT 301 team.*

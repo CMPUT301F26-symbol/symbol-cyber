@@ -50,6 +50,8 @@ fun EntrantReservationsScreen(
     onCancel: ((Reservation) -> Unit)? = null,
     statusMessage: String? = null,
     onMessageOwner: ((Reservation) -> Unit)? = null,
+    onExportReservation: ((Reservation) -> Unit)? = null,
+    onExportCancellation: (() -> Unit)? = null,
 ) {
     var cancelling by remember { mutableStateOf<Reservation?>(null) }
     Column(
@@ -63,6 +65,10 @@ fun EntrantReservationsScreen(
             Text(statusMessage, style = MaterialTheme.typography.bodySmall)
         }
 
+        if (onExportCancellation != null) {
+            OutlinedButton(onClick = onExportCancellation) { Text("Export cancellation CSV") }
+        }
+
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (reservations.isEmpty()) {
                 item { Text("You have no active reservations.") }
@@ -73,6 +79,7 @@ fun EntrantReservationsScreen(
                     status = "Active",
                     onCancel = onCancel?.let { { cancelling = reservation } },
                     onMessageOwner = onMessageOwner?.let { { it(reservation) } },
+                    onExport = onExportReservation?.let { { it(reservation) } },
                 )
             }
 
@@ -117,6 +124,7 @@ private fun ReservationCard(
     status: String,
     onCancel: (() -> Unit)? = null,
     onMessageOwner: (() -> Unit)? = null,
+    onExport: (() -> Unit)? = null,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -128,6 +136,9 @@ private fun ReservationCard(
             Text("Status: $status")
             if (onMessageOwner != null) {
                 OutlinedButton(onClick = onMessageOwner) { Text("Message owner") }
+            }
+            if (onExport != null) {
+                OutlinedButton(onClick = onExport) { Text("Export reservation CSV") }
             }
             if (onCancel != null) {
                 TextButton(onClick = onCancel) {

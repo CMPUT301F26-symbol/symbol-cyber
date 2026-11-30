@@ -16,9 +16,12 @@ import com.example.code.controller.LotteryController
 import com.example.code.controller.ReservationController
 import com.example.code.model.Lottery
 import com.example.code.model.Reservation
+import com.example.code.model.reservationReceiptCsv
 import com.example.code.model.WaitingListEntry
 import com.example.code.ui.entrant.EntrantReservationsScreen
 import com.example.code.ui.entrant.WinnerReservationCard
+import com.example.code.ui.entrant.rememberReservationCsvExporter
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.code.ui.owner.OwnerReservationsScreen
 import kotlinx.coroutines.launch
 
@@ -163,20 +166,30 @@ fun EntrantReservationsRoute(
     onMessageOwner: ((Reservation) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
-    var cancelMessage by remember { mutableStateOf<String?>(null) }
+    var cancelMessage by rememberSaveable(deviceId) { mutableStateOf<String?>(null) }
+    var cancellationCsv by rememberSaveable(deviceId) { mutableStateOf<String?>(null) }
+    val exportCsv = rememberReservationCsvExporter()
     val now = System.currentTimeMillis()
     EntrantReservationsScreen(
         reservations = ReservationController.activeForEntrant(reservations, deviceId, now),
         pastReservations = com.example.code.controller.pastReservationsForEntrant(reservations, deviceId, now),
         statusMessage = cancelMessage,
+        onExportReservation = { exportCsv("reservation.csv", reservationReceiptCsv(it)) },
+        onExportCancellation = cancellationCsv?.let { csv ->
+            { exportCsv("cancellation.csv", csv) }
+        },
         onMessageOwner = onMessageOwner,
         onCancel = controller?.let { c ->
             { reservation ->
                 scope.launch {
                     cancelMessage = try {
                         c.cancel(reservation, deviceId)
+                        cancellationCsv = reservationReceiptCsv(
+                            reservation.copy(status = Reservation.STATUS_CANCELLED),
+                        )
                         "Reservation for ${reservation.campsiteName} cancelled."
                     } catch (e: Exception) {
+                        cancellationCsv = null
                         "Could not cancel: ${e.message}"
                     }
                 }

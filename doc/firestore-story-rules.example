@@ -40,7 +40,11 @@ function storyValidReview(campsiteId, reservationId) {
 match /campsites/{campsiteId}/reviews/{reservationId} {
   allow read: if request.auth != null;
   allow create: if request.auth != null && storyValidReview(campsiteId, reservationId);
-  // No client update or delete. Transaction creates a single review per reservation.
+  allow update: if storyAdmin()
+      && resource.data.keys().hasAll(["body"])
+      && request.resource.data.keys().hasOnly(["moderatedAt"])
+      && request.resource.data.moderatedAt == request.time;
+  // Keep the marker so a moderated reservation cannot be reviewed again.
 }
 
 match /users/{profileId} {

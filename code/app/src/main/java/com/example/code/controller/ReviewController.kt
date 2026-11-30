@@ -1,26 +1,42 @@
-// Loads campsite reviews from Firestore and lets the admin remove one. Known issue is that entrants can't post reviews in the app yet, so reviews are added in the Firebase console for now.
+// Loads the selected campsite's reviews and applies admin moderation.
 // AI use: Claude (Anthropic) helped me understand this and assisted in a bit of writing.
 package com.example.code.controller
 
 import android.util.Log
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.code.data.CampsiteReviewRepository
+import com.example.code.data.awaitResult
+import com.example.code.model.CampsiteReview
 import com.example.code.model.Review
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 /**
- * Controls campsite reviews in Firestore and provides them to the UI.
+ * Controls reviews for the campsite identified by the navigation entry.
  *
- * @property reviews every review loaded from Firestore.
+ * @property reviews visible reviews for this campsite.
  * @property isLoading true until the reviews first load.
  * @property errorMessage the most recent loading error, or null if there is none.
  */
-class ReviewController : ViewModel() {
+class ReviewController(savedStateHandle: SavedStateHandle) : ViewModel() {
 
-    private val reviewCollection = FirebaseFirestore.getInstance().collection("reviews")
+    private val campsiteId: String = checkNotNull(savedStateHandle["campsiteId"])
+    private val db = FirebaseFirestore.getInstance()
+    private val reservationReviews = CampsiteReviewRepository(db)
+    private val legacyReviews = db.collection("reviews")
 
     private val _reviews = MutableStateFlow<List<Review>>(emptyList())
     val reviews: StateFlow<List<Review>> = _reviews.asStateFlow()
@@ -31,24 +47,35 @@ class ReviewController : ViewModel() {
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
-    private var listener: ListenerRegistration? = null
+    private var loadJob: Job? = null
 
     init {
-        listenForReviews()
-    }
-
-    override fun onCleared() {
-        listener?.remove()
+        retryLoading()
     }
 
     /**
      * Starts loading the reviews again after an error.
      */
     fun retryLoading() {
-        listener?.remove()
+        loadJob?.cancel()
         _isLoading.value = true
         _errorMessage.value = null
-        listenForReviews()
+        loadJob = viewModelScope.launch {
+            reservationReviews.observe(campsiteId)
+                .combine(observeLegacyReviews()) { current, legacy ->
+                    current.mapNotNull { it.toModerationReview(campsiteId) } + legacy
+                }
+                .catch { failure ->
+                    _reviews.value = emptyList()
+                    _isLoading.value = false
+                    _errorMessage.value = "Failed to load reviews."
+                    Log.e("ReviewController", "Failed to load reviews", failure)
+                }
+                .collect { rows ->
+                    _reviews.value = rows
+                    _isLoading.value = false
+                }
+        }
     }
 
     /**
@@ -61,35 +88,55 @@ class ReviewController : ViewModel() {
      * @param onFailure called with an error message if the review was not removed
      */
     fun removeReview(review: Review, onSuccess: () -> Unit, onFailure: (String) -> Unit) {
-        reviewCollection.document(review.id).delete()
-            .addOnSuccessListener { onSuccess() }
-            .addOnFailureListener { onFailure("Could not remove review. Try again.") }
-    }
-
-    /**
-     * Listens for review changes in Firestore and updates the app state.
-     */
-    private fun listenForReviews() {
-        listener = reviewCollection.addSnapshotListener { snapshot, exception ->
-            _isLoading.value = false
-
-            if (exception != null) {
-                _errorMessage.value = "Failed to load reviews: ${exception.message}"
-                Log.e("ReviewController", "Failed to load reviews", exception)
-                return@addSnapshotListener
+        viewModelScope.launch {
+            try {
+                require(review.campsiteId == campsiteId)
+                if (review.isReservationReview) {
+                    reservationReviews.moderate(campsiteId, review.id)
+                } else {
+                    legacyReviews.document(review.id).delete().awaitResult()
+                }
+                onSuccess()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                onFailure("Could not remove review. Try again.")
             }
-
-            if (snapshot == null) {
-                return@addSnapshotListener
-            }
-
-            _reviews.value = snapshot.documents.mapNotNull { document ->
-                val data = document.data ?: return@mapNotNull null
-                reviewFromDocument(document.id, data)
-            }
-            _errorMessage.value = null
         }
     }
+
+    private fun observeLegacyReviews(): Flow<List<Review>> = callbackFlow {
+        val listener = legacyReviews.whereEqualTo("campsiteId", campsiteId)
+            .addSnapshotListener { snapshot, failure ->
+                if (failure != null) {
+                    close(failure)
+                    return@addSnapshotListener
+                }
+                trySend(snapshot?.documents.orEmpty().mapNotNull { document ->
+                    document.data?.let { reviewFromDocument(document.id, it) }
+                })
+            }
+        awaitClose { listener.remove() }
+    }.catch { failure ->
+        // Some projects only grant reads on the campsite subcollection.
+        if (failure is FirebaseFirestoreException && failure.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+            emit(emptyList())
+        } else {
+            throw failure
+        }
+    }
+}
+
+/** Uses the published reservation review directly in the moderation screen. */
+internal fun CampsiteReview.toModerationReview(campsiteId: String): Review? {
+    if (isModerated) return null
+    return Review(
+        id = reservationId,
+        campsiteId = campsiteId,
+        text = body,
+        authorName = authorName,
+        isReservationReview = true,
+    )
 }
 
 /**

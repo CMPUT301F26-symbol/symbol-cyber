@@ -61,8 +61,8 @@ fun CampsiteReviews(
         }
     }
 
-    val reviews = rows
-    val stay = reviews?.let {
+    val reviews = rows?.filterNot { it.isModerated }
+    val stay = rows?.let {
         reviewableStay(
             reservations, campsiteId, entrantId,
             it.mapTo(mutableSetOf()) { review -> review.reservationId } + postedIds,

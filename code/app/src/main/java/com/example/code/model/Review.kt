@@ -9,12 +9,16 @@ package com.example.code.model
  * @property entrantId the device id of the entrant who posted the review.
  * @property campsiteId the id of the campsite that was reviewed.
  * @property text what the entrant wrote.
+ * @property authorName display name saved with a reservation review.
+ * @property isReservationReview whether the review is stored under its campsite.
  */
 data class Review(
     val id: String = "",
     val entrantId: String = "",
     val campsiteId: String = "",
     val text: String = "",
+    val authorName: String = "",
+    val isReservationReview: Boolean = false,
 )
 
 /**

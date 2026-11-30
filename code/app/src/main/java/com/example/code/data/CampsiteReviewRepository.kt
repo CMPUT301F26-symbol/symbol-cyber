@@ -4,6 +4,7 @@ package com.example.code.data
 import com.example.code.model.CampsiteReview
 import com.example.code.model.MAX_REVIEW_LENGTH
 import com.example.code.model.Reservation
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
@@ -25,14 +26,7 @@ class CampsiteReviewRepository(private val db: FirebaseFirestore = FirebaseFires
                 return@addSnapshotListener
             }
             val rows = snapshot?.documents.orEmpty().mapNotNull { document ->
-                val body = document.getString("body")?.takeIf { it.isNotBlank() }
-                    ?: return@mapNotNull null
-                CampsiteReview(
-                    reservationId = document.id,
-                    authorName = document.getString("authorName").orEmpty(),
-                    body = body,
-                    createdAt = document.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
-                )
+                document.data?.let { campsiteReviewFromDocument(document.id, it) }
             }.sortedWith(compareByDescending<CampsiteReview> { it.createdAt }.thenBy { it.reservationId })
             trySend(rows)
         }
@@ -74,6 +68,31 @@ class CampsiteReviewRepository(private val db: FirebaseFirestore = FirebaseFires
         }.awaitResult()
     }
 
+    /** Removes the public content while retaining the reservation's one-review marker. */
+    internal suspend fun moderate(campsiteId: String, reservationId: String) {
+        val review = reviews(campsiteId).document(reservationId)
+        db.runTransaction { transaction ->
+            val existing = transaction.get(review)
+            if (existing.exists() && !existing.contains("moderatedAt")) {
+                transaction.set(review, mapOf("moderatedAt" to FieldValue.serverTimestamp()))
+            }
+        }.awaitResult()
+    }
+
     private fun reviews(campsiteId: String) =
         db.collection("campsites").document(campsiteId).collection("reviews")
+}
+
+/** Decodes both new submissions and the markers left after moderation. */
+internal fun campsiteReviewFromDocument(reservationId: String, data: Map<String, Any?>): CampsiteReview? {
+    if ("moderatedAt" in data) {
+        return CampsiteReview(reservationId, authorName = "", body = "", createdAt = 0, isModerated = true)
+    }
+    val body = (data["body"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+    return CampsiteReview(
+        reservationId = reservationId,
+        authorName = data["authorName"] as? String ?: "",
+        body = body,
+        createdAt = (data["createdAt"] as? Timestamp)?.toDate()?.time ?: 0L,
+    )
 }
